@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shashank — Circuit &amp; PCB Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --substrate: #0b0f0d;
+    --substrate-2: #10160f;
+    --soldermask: #123326;
+    --soldermask-2: #1b4a37;
+    --copper: #c17a45;
+    --copper-bright: #e0995f;
+    --silk: #e9ecdf;
+    --silk-dim: #9fab9c;
+    --trace: #2a5c47;
+    --danger: #d9704f;
+    --font-display: "Times New Roman", Times, serif;
+    --font-mono: "Times New Roman", Times, serif;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html{scroll-behavior:smooth;}
+
+  body{
+    background:var(--substrate);
+    color:var(--silk);
+    font-family:var(--font-display);
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+
+  ::selection{ background:var(--copper); color:var(--substrate); }
+
+  a{ color:inherit; text-decoration:none; }
+
+  /* faint PCB grid + trace texture */
+  .board-bg{
+    position:fixed; inset:0; z-index:-2;
+    background-image:
+      linear-gradient(var(--soldermask) 1px, transparent 1px),
+      linear-gradient(90deg, var(--soldermask) 1px, transparent 1px);
+    background-size: 48px 48px;
+    opacity:0.35;
+  }
+  .board-bg::after{
+    content:"";
+    position:absolute; inset:0;
+    background: radial-gradient(circle at 20% 10%, rgba(193,122,69,0.08), transparent 40%),
+                radial-gradient(circle at 85% 60%, rgba(27,74,55,0.25), transparent 45%);
+  }
+
+  /* via dots scattered */
+  .vias span{
+    position:fixed; width:3px; height:3px; border-radius:50%;
+    background:var(--copper); opacity:0.5; z-index:-1;
+  }
+
+  nav{
+    position:sticky; top:0; z-index:50;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:18px 6vw;
+    background:rgba(11,15,13,0.85);
+    backdrop-filter: blur(6px);
+    border-bottom:1px solid var(--soldermask-2);
+  }
+  .logo{
+    font-family: "Press Start 2P", monospace;
+    font-size:12px; letter-spacing:0.03em;
+    color:var(--copper-bright);
+  }
+  .logo b{ color:var(--silk); }
+  .navlinks{ display:flex; gap:28px; font-family:var(--font-mono); font-size:13px; }
+  .navlinks a{
+    color:var(--silk-dim);
+    position:relative;
+    padding-bottom:4px;
+    transition:color .2s;
+  }
+  .navlinks a::after{
+    content:"";
+    position:absolute; left:0; bottom:0;
+    width:0; height:1px; background:var(--copper);
+    transition:width .25s ease;
+  }
+  .navlinks a:hover{ color:var(--silk); }
+  .navlinks a:hover::after{ width:100%; }
+
+  section{ padding:100px 6vw; max-width:1200px; margin:0 auto; position:relative; }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--copper);
+    letter-spacing:0.12em;
+    display:flex; align-items:center; justify-content:center; gap:10px;
+    margin-bottom:18px;
+  }
+  .eyebrow::before{
+    content:""; width:22px; height:1px; background:var(--copper);
+  }
+
+  /* HERO */
+  .hero{
+    min-height:92vh;
+    display:flex; flex-direction:column; justify-content:center;
+    padding-top:60px;
+  }
+  .hero .designator{
+    font-family:var(--font-mono); color:var(--trace); font-size:13px; margin-bottom:14px;
+  }
+  .hero h1{
+    font-size:clamp(2.6rem, 7vw, 5.2rem);
+    font-weight:700;
+    letter-spacing:-0.02em;
+    line-height:1.02;
+  }
+  .hero h1 span{ color:var(--copper-bright); }
+  .hero .role{
+    font-family:var(--font-mono);
+    font-size:clamp(14px, 2vw, 18px);
+    color:var(--silk-dim);
+    margin-top:22px;
+    max-width:640px;
+    border-left:2px solid var(--copper);
+    padding-left:16px;
+  }
+  .hero .cta-row{ display:flex; gap:16px; margin-top:44px; flex-wrap:wrap; }
+  .btn{
+    font-family:var(--font-mono); font-size:13px;
+    padding:13px 24px;
+    border:1px solid var(--copper);
+    color:var(--copper-bright);
+    transition:all .2s ease;
+    display:inline-flex; align-items:center; gap:8px;
+  }
+  .btn:hover{ background:var(--copper); color:var(--substrate); }
+  .btn.solid{ background:var(--copper); color:var(--substrate); }
+  .btn.solid:hover{ background:var(--copper-bright); border-color:var(--copper-bright); }
+
+  /* scope trace divider */
+  .scope{
+    width:100%; height:60px; margin-top:70px;
+    opacity:0.7;
+  }
+
+  /* ABOUT */
+  .about-grid{
+    display:grid; grid-template-columns: 1.1fr 0.9fr; gap:60px; align-items:start;
+  }
+  .about-grid p{ color:var(--silk-dim); margin-bottom:16px; font-size:15.5px; }
+  .about-grid p b{ color:var(--silk); font-weight:600; }
+  .stat-block{
+    font-family:var(--font-mono);
+    border:1px solid var(--soldermask-2);
+    background:var(--substrate-2);
+    padding:22px;
+  }
+  .stat-row{
+    display:flex; justify-content:space-between;
+    padding:10px 0; border-bottom:1px dashed var(--soldermask-2);
+    font-size:13px;
+  }
+  .stat-row:last-child{ border-bottom:none; }
+  .stat-row span:first-child{ color:var(--silk-dim); }
+  .stat-row span:last-child{ color:var(--copper-bright); }
+
+  /* PROJECTS */
+  .proj-grid{
+    display:grid; grid-template-columns:repeat(2,1fr); gap:1px;
+    background:var(--soldermask-2);
+    border:1px solid var(--soldermask-2);
+  }
+  .proj-card{
+    background:var(--substrate);
+    padding:32px;
+    transition: background .25s ease;
+    position:relative;
+  }
+  .proj-card:hover{ background:var(--substrate-2); }
+  .proj-tag{
+    font-family:var(--font-mono); font-size:11px; color:var(--trace);
+    text-transform:uppercase; letter-spacing:0.1em;
+  }
+  .proj-card h3{
+    font-size:19px; margin:10px 0 12px; color:var(--silk);
+  }
+  .proj-card p{ color:var(--silk-dim); font-size:14px; margin-bottom:14px; }
+  .proj-specs{
+    display:flex; flex-wrap:wrap; gap:8px;
+  }
+  .chip{
+    font-family:var(--font-mono); font-size:11px;
+    border:1px solid var(--soldermask-2);
+    color:var(--silk-dim);
+    padding:4px 9px;
+  }
+
+  /* EXPERIENCE */
+  .exp-item{
+    display:grid; grid-template-columns: 160px 1fr; gap:24px;
+    padding:26px 0;
+    border-bottom:1px solid var(--soldermask-2);
+  }
+  .exp-item:first-of-type{ border-top:1px solid var(--soldermask-2); }
+  .exp-date{ font-family:var(--font-mono); font-size:12px; color:var(--trace); }
+  .exp-role h3{ font-size:17px; margin-bottom:6px; }
+  .exp-role .org{ color:var(--copper-bright); font-family:var(--font-mono); font-size:13px; margin-bottom:10px; }
+  .exp-role p{ color:var(--silk-dim); font-size:14.5px; }
+
+  /* SKILLS */
+  .skills-wrap{ display:flex; flex-wrap:wrap; gap:10px; }
+  .skill-pill{
+    font-family:var(--font-mono); font-size:13px;
+    padding:9px 16px;
+    border:1px solid var(--soldermask-2);
+    color:var(--silk);
+    background:var(--substrate-2);
+  }
+  .skill-pill b{ color:var(--copper-bright); }
+
+  /* CONTACT */
+  .contact{ text-align:center; padding-bottom:140px; }
+  .contact h2{ font-size:clamp(2rem,5vw,3.2rem); margin-bottom:20px; }
+  .contact p{ color:var(--silk-dim); max-width:520px; margin:0 auto 34px; }
+  .contact-links{ display:flex; gap:18px; justify-content:center; flex-wrap:wrap; }
+
+  footer{
+    text-align:center; padding:26px 6vw;
+    font-family:var(--font-mono); font-size:12px; color:var(--silk-dim);
+    border-top:1px solid var(--soldermask-2);
+  }
+
+  h2.section-title{
+    font-size:clamp(1.8rem,4vw,2.6rem);
+    margin-bottom:44px;
+    max-width:600px;
+  }
+
+  @media (max-width: 800px){
+    .navlinks{ display:none; }
+    .about-grid{ grid-template-columns:1fr; }
+    .proj-grid{ grid-template-columns:1fr; }
+    .exp-item{ grid-template-columns:1fr; gap:8px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    html{ scroll-behavior:auto; }
+    *{ transition:none !important; animation:none !important; }
+  }
+
+  a.btn:focus-visible, a.navlinks:focus-visible, a:focus-visible{
+    outline:2px solid var(--copper-bright); outline-offset:3px;
+  }
+</style>
+</head>
+<body>
+
+<div class="board-bg"></div>
+<div class="vias" id="vias"></div>
+
+<nav>
+  <div class="logo">SMS</div>
+  <div class="navlinks">
+    <a href="#about">01 ABOUT</a>
+    <a href="#projects">02 PROJECTS</a>
+    <a href="#experience">03 EXPERIENCE</a>
+    <a href="#skills">04 SKILLS</a>
+    <a href="#contact">05 CONTACT</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <h1>Shashank Muthkur Suresh</h1>
+  <p class="role">M.S. Electrical &amp; Computer Engineering, Northeastern University — analog/RF circuit design, mixed-signal ICs, and VLSI. Seeking co-op / internship roles in circuit and PCB design.</p>
+  <div class="cta-row">
+    <a href="#projects" class="btn solid">View Projects↓</a>
+    <a href="mailto:suresh.sha@northeastern.edu" class="btn">Get in touch</a>
+  </div>
+  <svg class="scope" viewBox="0 0 1000 60" preserveAspectRatio="none">
+    <polyline points="0,30 80,30 100,10 120,50 140,30 300,30 320,15 340,45 360,30 500,30 520,5 540,55 560,30 700,30 720,18 740,42 760,30 1000,30"
+      fill="none" stroke="#c17a45" stroke-width="1.5" opacity="0.8"/>
+  </svg>
+</section>
+
+<section id="about">
+  <div class="eyebrow">01 — ABOUT</div>
+  <div class="about-grid">
+    <div>
+      <p>I'm a Master's student in Electrical and Computer Engineering at Northeastern University, focused on <b>analog IC design</b>, mixed-signal and data communication ICs, and VLSI — with a computer architecture background that shapes how I think about system-level tradeoffs.</p>
+      <p>Most of my work happens in <b>Cadence Virtuoso and Spectre</b>: transistor-level schematics, DC/AC/transient analysis, and the small-signal math to back it up — from op-amps to PLLs to standard-cell logic, carried through to layout and DRC/LVS.</p>
+      <p>I'm currently looking for research opportunities and co-op / internship roles in <b>circuit design, fabrication, and PCB design</b>. I want to learn as much as I can and grow.</p>
+    </div>
+    <div class="stat-block">
+      <div class="stat-row"><span>PROGRAM</span><span>M.S. ECE, Northeastern &apos;27</span></div>
+      <div class="stat-row"><span>GPA</span><span>3.76</span></div>
+      <div class="stat-row"><span>FOCUS</span><span>Analog / Mixed-Signal / VLSI</span></div>
+      <div class="stat-row"><span>TOOLS</span><span>Virtuoso, Spectre, KiCAD</span></div>
+      <div class="stat-row"><span>LANGUAGES</span><span>English, Kannada, Hindi</span></div>
+      <div class="stat-row"><span>SEEKING</span><span>ADC Research / Co-op</span></div>
+      <div class="stat-row"><span>BASED IN</span><span>Boston, MA</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="projects">
+  <div class="eyebrow">02 — PROJECTS</div>
+  <h2 class="section-title">Here are some of the projects I have worked on:</h2>
+  <div class="proj-grid">
+
+    <div class="proj-card">
+      <div class="proj-tag">Analog IC Design</div>
+      <h3>LM741 Operational Amplifier</h3>
+      <p>Transistor-level LM741 built in Cadence Virtuoso with NMOS/PMOS from the gpdk045 library. Ran DC operating point, AC frequency response, and transient analysis in Spectre, then hand-derived small-signal gain, bandwidth, and slew-rate and verified against simulation.</p>
+      <div class="proj-specs">
+        <span class="chip">Cadence Virtuoso</span><span class="chip">Spectre</span><span class="chip">gpdk045</span><span class="chip">Small-Signal Analysis</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-tag">RF / Frequency Synthesis</div>
+      <h3>Type-II 3rd-Order PLL</h3>
+      <p>Full transistor-level PLL — PFD with NOR latch, 100 µA charge pump, current-starved VCO, and divider — achieving a stable 1.846 GHz output from a 38.45 MHz reference. Loop filter tuned for a damping factor of 1, locking in 1.25 µs.</p>
+      <div class="proj-specs">
+        <span class="chip">Cadence Virtuoso</span><span class="chip">VCO / Charge Pump</span><span class="chip">1.846 GHz Output</span><span class="chip">1.25 µs Lock Time</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-tag">Digital / VLSI</div>
+      <h3>32-Bit Transistor-Level ALU</h3>
+      <p>Hierarchical, bottom-up ripple-carry ALU in a 45nm CMOS PDK (V<sub>DD</sub> = 1.1V) — custom-sized static CMOS primitives (inverter, NAND, OR, XOR, 4:1 mux, full adder) down to standard-cell layout with Pegasus DRC/LVS clean.</p>
+      <div class="proj-specs">
+        <span class="chip">45nm CMOS</span><span class="chip">1.1026 ns Worst-Case Delay</span><span class="chip">DRC/LVS Verified</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-tag">Embedded / PCB</div>
+      <h3>Cancer Treatment Side Effects Tracker</h3>
+      <p>Wearable built with a 3-person team to non-invasively monitor hemoglobin and RBC counts for chemotherapy patients. Designed the PCB in KiCAD, integrated MPU6050 and MAX30102 sensors with an ESP32, and tested on four subjects at 95% accuracy.</p>
+      <div class="proj-specs">
+        <span class="chip">KiCAD</span><span class="chip">ESP32</span><span class="chip">Wi-Fi IoT</span><span class="chip">95% Accuracy</span>
+      </div>
+    </div>
+
+    <div class="proj-card">
+      <div class="proj-tag">Computer Architecture</div>
+      <h3>Confidence-Weighted Load Address Predictor</h3>
+      <p>Hybrid predictor fusing Last-Value, Stride, and Two-Delta sub-modules via adaptive per-PC confidence weighting, optimized to a 3.5-cycle critical path and 48.75 KB budget. Validated with a custom trace-driven simulator and Intel PIN on real workloads (Lattice Boltzmann, A* Search).</p>
+      <div class="proj-specs">
+        <span class="chip">Python / C++</span><span class="chip">Intel PIN</span><span class="chip">94.47% Accuracy</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<section id="experience">
+  <div class="eyebrow">03 — EXPERIENCE</div>
+  <h2 class="section-title">Where the theory met hardware:</h2>
+
+  <div class="exp-item">
+    <div class="exp-date">RECENT</div>
+    <div class="exp-role">
+      <h3>Research Assistant — Wearable Antenna Systems</h3>
+      <div class="org">Under Prof. Yonina Eldar</div>
+      <p>Contributing to the switching mechanism for a wearable antenna device. Hardware testing scheduled for September in an anechoic chamber.</p>
+    </div>
+  </div>
+
+  <div class="exp-item">
+    <div class="exp-date">FEB–APR 2024</div>
+    <div class="exp-role">
+      <h3>Embedded Systems Intern</h3>
+      <div class="org">NewSpace Research and Technologies — Bangalore, India</div>
+      <p>Tested the AMD Kria KV260 board for drone compatibility, focusing on the Smart Camera and AIBOX-REID applications. Modified the open-source Smart Camera face-ID code to detect foreign objects and vehicles instead, keeping it real-time on both live and pre-recorded footage. Compared the Kria KV260 against SoCs like Qualcomm's RB5 to inform its possible use in defense drones.</p>
+    </div>
+  </div>
+
+  <div class="exp-item">
+    <div class="exp-date">COURSEWORK</div>
+    <div class="exp-role">
+      <h3>Cache Architecture &amp; Replacement Policy Research</h3>
+      <div class="org">Northeastern University</div>
+      <p>Simulated cache behavior using DineroIV and Intel Pin across prefetching, associativity, and replacement policies; analyzed deep-learning-based replacement (Glider) approaches.</p>
+    </div>
+  </div>
+</section>
+
+<section id="skills">
+  <div class="eyebrow">04 — SKILLS</div>
+  <h2 class="section-title">Tools I'm familiar and experienced with:</h2>
+  <div class="skills-wrap">
+    <div class="skill-pill"><b>Cadence Virtuoso</b> / Spectre</div>
+    <div class="skill-pill">Cadence Layout Editor</div>
+    <div class="skill-pill"><b>KiCAD</b></div>
+    <div class="skill-pill">PSpice</div>
+    <div class="skill-pill">Vivado</div>
+    <div class="skill-pill">Ansys HFSS</div>
+    <div class="skill-pill">MATLAB</div>
+    <div class="skill-pill"><b>BJT / MOSFET / Op-Amps</b></div>
+    <div class="skill-pill">ADC/DAC</div>
+    <div class="skill-pill">Cascode &amp; Differential Amps</div>
+    <div class="skill-pill">PLL / VCO / Oscillators</div>
+    <div class="skill-pill">Small-Signal &amp; Noise Analysis</div>
+    <div class="skill-pill">Current Steering Logic</div>
+    <div class="skill-pill"><b>Verilog / SystemVerilog</b></div>
+    <div class="skill-pill">FSM Design &amp; Testbenches</div>
+    <div class="skill-pill">RISC-V Assembly</div>
+    <div class="skill-pill">C / C++ / Python</div>
+    <div class="skill-pill">Arduino / ESP32</div>
+    <div class="skill-pill">Intel PIN</div>
+  </div>
+</section>
+
+<section id="contact" class="contact">
+  <div class="eyebrow">05 — CONTACT</div>
+  <h2>Let's learn and build together towards a brighter future!</h2>
+  <p>Open to co-op and internship roles in circuit and PCB design, and research opportunities in analog and digital circuit design.<br>Feel free to reach out. I respond fast. See you soon!</p>
+  <div class="contact-links">
+    <a href="mailto:suresh.sha@northeastern.edu" class="btn solid">Email (NEU)</a>
+    <a href="mailto:834shash@gmail.com" class="btn">Email (Personal)</a>
+    <a href="https://www.linkedin.com/in/shashank-muthkur-suresh" class="btn" target="_blank" rel="noopener">LinkedIn</a>
+    <a href="https://github.com/Shash834" class="btn" target="_blank" rel="noopener">GitHub</a>
+    <a href="tel:+18573815680" class="btn">(857) 381-5680</a>
+    <a href="Shashank_Muthkur_Suresh_Resume.pdf" class="btn" target="_blank" rel="noopener">Resume ↓</a>
+  </div>
+</section>
+
+<footer>
+  BUILT ON A BREADBOARD — SHASHANK, BOSTON MA — © 2026
+</footer>
+
+<script>
+  // scatter faint copper "vias" across the page at random-but-fixed spots
+  const viaContainer = document.getElementById('vias');
+  const positions = [
+    [4,12],[92,8],[15,45],[80,38],[6,68],[88,72],[45,5],[55,90],[30,95],[70,20],
+    [12,85],[95,55],[25,25],[60,60],[38,78]
+  ];
+  positions.forEach(([x,y])=>{
+    const dot = document.createElement('span');
+    dot.style.left = x+'vw';
+    dot.style.top = y+'vh';
+    viaContainer.appendChild(dot);
+  });
+</script>
+
+</body>
+</html>
